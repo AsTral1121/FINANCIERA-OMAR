@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MetaFin Pro - Proyecciones Financieras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a0e1a 0%, #1a1f35 100%);
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #e5e7eb;
+            padding: 20px;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        .glass:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15);
+        }
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+            border-color: #818cf8;
+        }
+        .badge-ai {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #818cf8, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .progress-container {
+            width: 100%;
+            height: 24px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .category-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 16px;
+            border-left: 4px solid #4f46e5;
+            transition: all 0.3s ease;
+        }
+        .category-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateX(4px);
+        }
+        .category-card.locked {
+            opacity: 0.5;
+            filter: grayscale(0.5);
+            pointer-events: none;
+        }
+        .category-card.unlocked {
+            opacity: 1;
+            filter: grayscale(0);
+            border-left-color: #34d399;
+        }
+        .day-indicator {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+        }
+        .day-indicator.today {
+            background: rgba(52, 211, 153, 0.2);
+            color: #34d399;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.3);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #059669, #10b981);
+            transition: all 0.3s ease;
+        }
+        .btn-success:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.3);
+        }
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 10px;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .projection-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+        .projection-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-2px);
+        }
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(124, 58, 237, 0.15));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- HEADER -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-robot text-indigo-400 text-3xl"></i>
+            <h1 class="text-3xl font-bold gradient-text">MetaFin Pro</h1>
+            <span class="badge-ai"><i class="fas fa-microchip mr-1"></i> IA Activa</span>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+            <span class="text-gray-400"><i class="fas fa-calendar-day text-emerald-400 mr-1"></i> <span id="diaActual"></span></span>
+            <span class="text-gray-400"><i class="fas fa-clock text-blue-400 mr-1"></i> <span id="horaActual"></span></span>
+        </div>
+    </div>
+
+    <!-- PANEL DE PROYECCIONES - NUEVO -->
+    <div class="glass p-6">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-chart-line text-emerald-400 text-xl"></i>
+                <h2 class="text-xl font-semibold">📊 Panel de Proyecciones Financieras</h2>
+                <span class="badge-ai text-[0.6rem]"><i class="fas fa-robot mr-1"></i>IA predictiva</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="date" id="fechaProyeccion" class="bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-white text-sm input-glow transition outline-none" />
+                <button onclick="calcularProyeccionFecha()" class="btn-primary text-white px-4 py-1.5 rounded-xl text-sm font-semibold transition">
+                    <i class="fas fa-calculator"></i> Calcular
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="projection-card">
+                <div class="text-xs text-gray-400">Ingreso mensual</div>
+                <div class="text-2xl font-bold text-emerald-300" id="ingresoMensual">$0</div>
+                <div class="text-xs text-gray-500">Basado en $<span id="ingresoDiarioBase">0</span>/día</div>
+            </div>
+            <div class="projection-card">
+                <div class="text-xs text-gray-400">Ahorro mensual</div>
+                <div class="text-2xl font-bold text-blue-300" id="ahorroMensual">$0</div>
+                <div class="text-xs text-gray-500">Meta: $<span id="ahorroDiarioBase">0</span>/día</div>
+            </div>
+            <div class="projection-card">
+                <div class="text-xs text-gray-400">Inversión mensual</div>
+                <div class="text-2xl font-bold text-purple-300" id="inversionMensual">$0</div>
+                <div class="text-xs text-gray-500">Meta: $<span id="inversionDiariaBase">0</span>/día</div>
+            </div>
+            <div class="projection-card">
+                <div class="text-xs text-gray-400">Gastos mensuales</div>
+                <div class="text-2xl font-bold text-yellow-300" id="gastosMensuales">$0</div>
+                <div class="text-xs text-gray-500">Gasolina + Pagos</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+            <div class="projection-card highlight-box">
+                <div class="text-xs text-gray-400">Ahorro en 3 meses</div>
+                <div class="text-xl font-bold text-emerald-200" id="ahorro3Meses">$0</div>
+            </div>
+            <div class="projection-card highlight-box">
+                <div class="text-xs text-gray-400">Ahorro en 6 meses</div>
+                <div class="text-xl font-bold text-emerald-200" id="ahorro6Meses">$0</div>
+            </div>
+            <div class="projection-card highlight-box">
+                <div class="text-xs text-gray-400">Ahorro en 1 año</div>
+                <div class="text-xl font-bold text-emerald-200" id="ahorro1Anio">$0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- META PRINCIPAL - INGRESO DIARIO -->
+    <div class="glass p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-semibold flex items-center gap-2">
+                    <i class="fas fa-bullseye text-indigo-400"></i> Meta de Ingreso Diario
+                </h2>
+                <p class="text-sm text-gray-400">Define cuánto necesitas ganar al día para cubrir todas tus metas</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <div class="text-xs text-gray-400">Meta establecida</div>
+                    <div class="text-2xl font-bold text-indigo-300" id="metaDiariaDisplay">$1,400</div>
+                </div>
+                <button onclick="abrirModalMeta()" class="btn-primary text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                    <i class="fas fa-edit"></i> Ajustar
+                </button>
+            </div>
+        </div>
+
+        <!-- Progreso de meta diaria -->
+        <div class="mt-4">
+            <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-400">Progreso del día</span>
+                <span class="font-semibold" id="progresoDiarioText">0%</span>
+            </div>
+            <div class="progress-container">
+                <div class="progress-fill" id="progresoDiarioBar" style="width: 0%; background: linear-gradient(90deg, #4f46e5, #7c3aed);">
+                    <span id="progresoDiarioMonto">$0 / $1,400</span>
+                </div>
+            </div>
+            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                <span><i class="fas fa-arrow-up text-emerald-400"></i> Ganado hoy: <span id="ganadoHoy">$0</span></span>
+                <span id="estadoMeta" class="text-yellow-400">⏳ En progreso...</span>
+            </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="mt-4 flex gap-3 flex-wrap">
+            <button onclick="agregarIngreso()" class="btn-success text-white px-6 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                <i class="fas fa-plus-circle"></i> Agregar Ingreso
+            </button>
+            <button onclick="reiniciarDia()" class="bg-white/10 hover:bg-white/20 text-gray-300 px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                <i class="fas fa-sync"></i> Reiniciar Día
+            </button>
+        </div>
+    </div>
+
+    <!-- CATEGORÍAS Y METAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        
+        <!-- COLUMNA IZQUIERDA: AHORRO E INVERSIÓN -->
+        <div class="space-y-4">
+            <!-- Ahorro -->
+            <div class="glass p-5 category-card" id="categoriaAhorro">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-piggy-bank text-emerald-400 text-xl"></i>
+                        <h3 class="font-semibold">Ahorro</h3>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Meta: $300/día</span>
+                    </div>
+                    <span id="ahorroTotal" class="text-lg font-bold text-emerald-300">$0</span>
+                </div>
+                <div class="progress-container mb-2">
+                    <div class="progress-fill" id="ahorroProgress" style="width: 0%; background: linear-gradient(90deg, #34d399, #059669);">
+                        <span id="ahorroProgressText">0%</span>
+                    </div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-400">
+                    <span>Progreso diario</span>
+                    <span><span id="ahorroDiario">$0</span> / $300</span>
+                </div>
+                <div class="mt-3 flex gap-2 flex-wrap">
+                    <button onclick="agregarAhorro()" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+                        <i class="fas fa-plus"></i> Agregar
+                    </button>
+                    <button onclick="verDetalle('ahorro')" class="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs transition">
+                        <i class="fas fa-chart-simple"></i> Detalle
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inversión -->
+            <div class="glass p-5 category-card" id="categoriaInversion">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-chart-line text-purple-400 text-xl"></i>
+                        <h3 class="font-semibold">Inversión</h3>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300">Meta: $400/día</span>
+                    </div>
+                    <span id="inversionTotal" class="text-lg font-bold text-purple-300">$0</span>
+                </div>
+                <div class="progress-container mb-2">
+                    <div class="progress-fill" id="inversionProgress" style="width: 0%; background: linear-gradient(90deg, #a78bfa, #7c3aed);">
+                        <span id="inversionProgressText">0%</span>
+                    </div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-400">
+                    <span>Progreso diario</span>
+                    <span><span id="inversionDiaria">$0</span> / $400</span>
+                </div>
+                <div class="mt-3 flex gap-2 flex-wrap">
+                    <button onclick="agregarInversion()" class="bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
+                        <i class="fas fa-plus"></i> Agregar
+                    </button>
+                    <button onclick="verDetalle('inversion')" class="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs transition">
+                        <i class="fas fa-chart-simple"></i> Detalle
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: GASTOS Y PAGOS -->
+        <div class="space-y-4">
+            <!-- Gastos (Gasolina) -->
+            <div class="glass p-5 category-card" id="categoriaGastos">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-gas-pump text-blue-400 text-xl"></i>
+                        <h3 class="font-semibold">Gastos (Gasolina)</h3>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">Lunes: $200</span>
+                    </div>
+                    <span id="gastosTotal" class="text-lg font-bold text-blue-300">$0</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-gray-400">Próximo pago:</span>
+                    <span id="proximoPagoGasolina" class="font-semibold text-blue-300">Lunes</span>
+                    <span class="day-indicator" id="estadoGasolina">🔒 Bloqueado</span>
+                </div>
+                <div class="mt-3 flex gap-2 flex-wrap">
+                    <button onclick="pagarGasolina()" id="btnGasolina" class="bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-check"></i> Pagar Gasolina
+                    </button>
+                    <button onclick="verDetalle('gastos')" class="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs transition">
+                        <i class="fas fa-chart-simple"></i> Detalle
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pagos (Viernes) -->
+            <div class="glass p-5 category-card" id="categoriaPagos">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-credit-card text-red-400 text-xl"></i>
+                        <h3 class="font-semibold">Pagos (Viernes)</h3>
+                        <span class="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-300">Viernes: $900</span>
+                    </div>
+                    <span id="pagosTotal" class="text-lg font-bold text-red-300">$0</span>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="text-gray-400">Próximo pago:</span>
+                    <span id="proximoPagoViernes" class="font-semibold text-red-300">Viernes</span>
+                    <span class="day-indicator" id="estadoPagos">🔒 Bloqueado</span>
+                </div>
+                <div class="mt-3 flex gap-2 flex-wrap">
+                    <button onclick="pagarViernes()" id="btnViernes" class="bg-red-600/30 hover:bg-red-600/50 text-red-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-check"></i> Pagar Viernes
+                    </button>
+                    <button onclick="verDetalle('pagos')" class="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-xs transition">
+                        <i class="fas fa-chart-simple"></i> Detalle
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GRÁFICAS Y ESTADÍSTICAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass p-6">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold"><i class="fas fa-chart-pie mr-2 text-indigo-400"></i>Distribución de Metas</h3>
+                <span class="text-xs text-gray-500">Actualizado en tiempo real</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="distribucionChart"></canvas>
+            </div>
+        </div>
+
+        <div class="glass p-6">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold"><i class="fas fa-chart-bar mr-2 text-purple-400"></i>Progreso Semanal</h3>
+                <span class="text-xs text-gray-500">Últimos 7 días</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="progresoSemanalChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECOMENDACIÓN IA -->
+    <div class="glass p-5">
+        <div class="flex items-start gap-3">
+            <i class="fas fa-robot text-indigo-400 text-2xl mt-1"></i>
+            <div class="flex-1">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="font-semibold">Recomendación IA</span>
+                    <span class="badge-ai text-[0.6rem]"><i class="fas fa-brain mr-1"></i>Análisis inteligente</span>
+                </div>
+                <p id="recomendacionIA" class="text-sm text-gray-300 leading-relaxed">
+                    Establece tu meta de ingreso diario y comienza a registrar tus movimientos.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PARA AJUSTAR META -->
+<div id="modalMeta" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="glass p-8 max-w-md w-full mx-4">
+        <h3 class="text-2xl font-bold mb-4 flex items-center gap-2">
+            <i class="fas fa-bullseye text-indigo-400"></i> Ajustar Meta Diaria
+        </h3>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-1">Ingreso diario objetivo</label>
+                <input type="number" id="inputMetaDiaria" value="1400" step="50" 
+                       class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white input-glow transition outline-none text-lg" />
+                <p class="text-xs text-gray-400 mt-1">Monto que necesitas ganar cada día</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="guardarMetaDiaria()" class="btn-primary text-white px-6 py-2.5 rounded-xl font-semibold flex-1 transition">
+                    <i class="fas fa-save mr-1"></i> Guardar
+                </button>
+                <button onclick="cerrarModalMeta()" class="bg-white/10 hover:bg-white/20 px-6 py-2.5 rounded-xl font-semibold transition">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL PARA DETALLE DE CATEGORÍA -->
+<div id="modalDetalle" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="glass p-8 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto scrollbar-custom">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-2xl font-bold flex items-center gap-2" id="detalleTitulo">
+                <i class="fas fa-chart-simple text-indigo-400"></i> Detalle
+            </h3>
+            <button onclick="cerrarModalDetalle()" class="text-gray-400 hover:text-white text-xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="detalleContenido" class="space-y-3">
+            <!-- Contenido dinámico -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============================
+    // 1. ESTADO GLOBAL
+    // ============================
+    const ESTADO = {
+        metaDiaria: 1400,
+        ganadoHoy: 0,
+        ahorro: { acumulado: 0, diario: 0, historial: [] },
+        inversion: { acumulado: 0, diario: 0, historial: [] },
+        gastos: { acumulado: 0, pagado: false, historial: [] },
+        pagos: { acumulado: 0, pagado: false, historial: [] },
+        ultimoReinicio: new Date().toDateString(),
+        historialSemanal: JSON.parse(localStorage.getItem('historialSemanal')) || Array(7).fill(0),
+        // Metas diarias fijas
+        metaAhorro: 300,
+        metaInversion: 400,
+        metaGasolina: 200,
+        metaPagoViernes: 900
+    };
+
+    // Cargar estado guardado
+    function cargarEstado() {
+        const guardado = localStorage.getItem('estadoFinanciero');
+        if (guardado) {
+            const parsed = JSON.parse(guardado);
+            Object.assign(ESTADO, parsed);
+            if (!ESTADO.historialSemanal || ESTADO.historialSemanal.length !== 7) {
+                ESTADO.historialSemanal = Array(7).fill(0);
+            }
+            const hoy = new Date().toDateString();
+            if (ESTADO.ultimoReinicio !== hoy) {
+                const diaSemana = new Date().getDay();
+                ESTADO.historialSemanal[diaSemana] = ESTADO.ganadoHoy;
+                localStorage.setItem('historialSemanal', JSON.stringify(ESTADO.historialSemanal));
+                ESTADO.ganadoHoy = 0;
+                ESTADO.ahorro.diario = 0;
+                ESTADO.inversion.diario = 0;
+                ESTADO.gastos.pagado = false;
+                ESTADO.pagos.pagado = false;
+                ESTADO.ultimoReinicio = hoy;
+            }
+        }
+        actualizarUI();
+        calcularProyecciones();
+    }
+
+    function guardarEstado() {
+        localStorage.setItem('estadoFinanciero', JSON.stringify(ESTADO));
+        localStorage.setItem('historialSemanal', JSON.stringify(ESTADO.historialSemanal));
+    }
+
+    // ============================
+    // 2. PROYECCIONES FINANCIERAS
+    // ============================
+
+    function calcularProyecciones(fechaPersonalizada = null) {
+        const diasPorMes = 30;
+        const diasPorTrimestre = 90;
+        const diasPorSemestre = 180;
+        const diasPorAnio = 365;
+
+        // Ingresos
+        const ingresoDiario = ESTADO.metaDiaria;
+        const ingresoMensual = ingresoDiario * diasPorMes;
+        const ingresoAnual = ingresoDiario * diasPorAnio;
+
+        // Ahorro
+        const ahorroDiario = ESTADO.metaAhorro;
+        const ahorroMensual = ahorroDiario * diasPorMes;
+        const ahorroTrimestral = ahorroDiario * diasPorTrimestre;
+        const ahorroSemestral = ahorroDiario * diasPorSemestre;
+        const ahorroAnual = ahorroDiario * diasPorAnio;
+
+        // Inversión
+        const inversionDiaria = ESTADO.metaInversion;
+        const inversionMensual = inversionDiaria * diasPorMes;
+
+        // Gastos (Gasolina + Pagos)
+        const gasolinaMensual = (ESTADO.metaGasolina * 4); // 4 semanas
+        const pagosMensuales = (ESTADO.metaPagoViernes * 4); // 4 viernes
+        const gastosMensuales = gasolinaMensual + pagosMensuales;
+
+        // Actualizar UI de proyecciones
+        document.getElementById('ingresoDiarioBase').textContent = ingresoDiario.toFixed(0);
+        document.getElementById('ahorroDiarioBase').textContent = ahorroDiario.toFixed(0);
+        document.getElementById('inversionDiariaBase').textContent = inversionDiaria.toFixed(0);
+
+        document.getElementById('ingresoMensual').textContent = '$' + ingresoMensual.toFixed(2);
+        document.getElementById('ahorroMensual').textContent = '$' + ahorroMensual.toFixed(2);
+        document.getElementById('inversionMensual').textContent = '$' + inversionMensual.toFixed(2);
+        document.getElementById('gastosMensuales').textContent = '$' + gastosMensuales.toFixed(2);
+
+        document.getElementById('ahorro3Meses').textContent = '$' + ahorroTrimestral.toFixed(2);
+        document.getElementById('ahorro6Meses').textContent = '$' + ahorroSemestral.toFixed(2);
+        document.getElementById('ahorro1Anio').textContent = '$' + ahorroAnual.toFixed(2);
+
+        // Si hay fecha personalizada
+        if (fechaPersonalizada) {
+            const fechaObj = new Date(fechaPersonalizada);
+            const hoy = new Date();
+            const diffTime = Math.abs(fechaObj - hoy);
+            const diffDias = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDias > 0) {
+                const ahorroProyectado = ahorroDiario * diffDias;
+                const ingresoProyectado = ingresoDiario * diffDias;
+                const inversionProyectada = inversionDiaria * diffDias;
+                
+                mostrarNotificacion(`📊 Proyección al ${fechaObj.toLocaleDateString('es-MX')}: 
+                    Ahorro: $${ahorroProyectado.toFixed(2)} | 
+                    Ingreso: $${ingresoProyectado.toFixed(2)} | 
+                    Inversión: $${inversionProyectada.toFixed(2)}`);
+            }
+        }
+    }
+
+    function calcularProyeccionFecha() {
+        const fecha = document.getElementById('fechaProyeccion').value;
+        if (!fecha) {
+            alert('Selecciona una fecha para proyectar');
+            return;
+        }
+        calcularProyecciones(fecha);
+    }
+
+    // ============================
+    // 3. FUNCIONES PRINCIPALES
+    // ============================
+
+    function agregarIngreso(monto) {
+        const cantidad = monto || prompt('¿Cuánto ganaste hoy?', '100');
+        if (!cantidad) return;
+        const num = parseFloat(cantidad);
+        if (isNaN(num) || num <= 0) {
+            alert('Ingresa un monto válido');
+            return;
+        }
+        ESTADO.ganadoHoy += num;
+        guardarEstado();
+        actualizarUI();
+        verificarMetas();
+        mostrarNotificacion(`✅ Ingreso de $${num.toFixed(2)} registrado`);
+    }
+
+    function agregarAhorro() {
+        if (!verificarMetaAlcanzada()) return;
+        const monto = prompt('¿Cuánto quieres ahorrar hoy?', '300');
+        if (!monto) return;
+        const num = parseFloat(monto);
+        if (isNaN(num) || num <= 0) {
+            alert('Ingresa un monto válido');
+            return;
+        }
+        ESTADO.ahorro.diario += num;
+        ESTADO.ahorro.acumulado += num;
+        ESTADO.ahorro.historial.push({ fecha: new Date().toISOString(), monto: num });
+        guardarEstado();
+        actualizarUI();
+        mostrarNotificacion(`💰 Ahorro de $${num.toFixed(2)} registrado`);
+    }
+
+    function agregarInversion() {
+        if (!verificarMetaAlcanzada()) return;
+        const monto = prompt('¿Cuánto quieres invertir hoy?', '400');
+        if (!monto) return;
+        const num = parseFloat(monto);
+        if (isNaN(num) || num <= 0) {
+            alert('Ingresa un monto válido');
+            return;
+        }
+        ESTADO.inversion.diario += num;
+        ESTADO.inversion.acumulado += num;
+        ESTADO.inversion.historial.push({ fecha: new Date().toISOString(), monto: num });
+        guardarEstado();
+        actualizarUI();
+        mostrarNotificacion(`📈 Inversión de $${num.toFixed(2)} registrada`);
+    }
+
+    function pagarGasolina() {
+        if (!verificarMetaAlcanzada()) return;
+        if (ESTADO.gastos.pagado) {
+            alert('Ya pagaste la gasolina esta semana');
+            return;
+        }
+        const dia = new Date().getDay();
+        if (dia !== 1) {
+            alert('La gasolina solo se paga los lunes');
+            return;
+        }
+        ESTADO.gastos.acumulado += 200;
+        ESTADO.gastos.pagado = true;
+        ESTADO.gastos.historial.push({ fecha: new Date().toISOString(), monto: 200, concepto: 'Gasolina' });
+        guardarEstado();
+        actualizarUI();
+        mostrarNotificacion('⛽ Gasolina pagada: $200');
+    }
+
+    function pagarViernes() {
+        if (!verificarMetaAlcanzada()) return;
+        if (ESTADO.pagos.pagado) {
+            alert('Ya realizaste el pago de viernes esta semana');
+            return;
+        }
+        const dia = new Date().getDay();
+        if (dia !== 5) {
+            alert('Este pago solo se realiza los viernes');
+            return;
+        }
+        ESTADO.pagos.acumulado += 900;
+        ESTADO.pagos.pagado = true;
+        ESTADO.pagos.historial.push({ fecha: new Date().toISOString(), monto: 900, concepto: 'Pago viernes' });
+        guardarEstado();
+        actualizarUI();
+        mostrarNotificacion('💳 Pago de viernes realizado: $900');
+    }
+
+    function verificarMetaAlcanzada() {
+        const porcentaje = (ESTADO.ganadoHoy / ESTADO.metaDiaria) * 100;
+        if (porcentaje < 100) {
+            alert(`⚠️ Debes alcanzar tu meta diaria de $${ESTADO.metaDiaria} primero.\nActualmente tienes: $${ESTADO.ganadoHoy.toFixed(2)} (${porcentaje.toFixed(1)}%)`);
+            return false;
+        }
+        return true;
+    }
+
+    function verificarMetas() {
+        const alcanzada = ESTADO.ganadoHoy >= ESTADO.metaDiaria;
+        document.getElementById('estadoMeta').textContent = alcanzada ? '✅ Meta alcanzada!' : '⏳ En progreso...';
+        document.getElementById('estadoMeta').className = alcanzada ? 'text-emerald-400' : 'text-yellow-400';
+        
+        ['Ahorro', 'Inversion', 'Gastos', 'Pagos'].forEach(cat => {
+            const el = document.getElementById(`categoria${cat}`);
+            if (el) {
+                if (alcanzada) {
+                    el.classList.remove('locked');
+                    el.classList.add('unlocked');
+                } else {
+                    el.classList.add('locked');
+                    el.classList.remove('unlocked');
+                }
+            }
+        });
+
+        const dia = new Date().getDay();
+        const btnGasolina = document.getElementById('btnGasolina');
+        const btnViernes = document.getElementById('btnViernes');
+        
+        btnGasolina.disabled = !(alcanzada && dia === 1 && !ESTADO.gastos.pagado);
+        btnViernes.disabled = !(alcanzada && dia === 5 && !ESTADO.pagos.pagado);
+        
+        document.getElementById('estadoGasolina').textContent = (alcanzada && dia === 1) ? '🔓 Disponible' : '🔒 Bloqueado';
+        document.getElementById('estadoGasolina').className = (alcanzada && dia === 1) ? 'day-indicator today' : 'day-indicator';
+        
+        document.getElementById('estadoPagos').textContent = (alcanzada && dia === 5) ? '🔓 Disponible' : '🔒 Bloqueado';
+        document.getElementById('estadoPagos').className = (alcanzada && dia === 5) ? 'day-indicator today' : 'day-indicator';
+    }
+
+    // ============================
+    // 4. ACTUALIZAR UI
+    // ============================
+
+    let distribucionChart = null;
+    let semanalChart = null;
+
+    function actualizarUI() {
+        // Meta diaria
+        document.getElementById('metaDiariaDisplay').textContent = `$${ESTADO.metaDiaria.toLocaleString()}`;
+        document.getElementById('ganadoHoy').textContent = `$${ESTADO.ganadoHoy.toFixed(2)}`;
+        
+        const porcentaje = Math.min((ESTADO.ganadoHoy / ESTADO.metaDiaria) * 100, 100);
+        document.getElementById('progresoDiarioText').textContent = `${porcentaje.toFixed(1)}%`;
+        document.getElementById('progresoDiarioBar').style.width = `${porcentaje}%`;
+        document.getElementById('progresoDiarioMonto').textContent = `$${ESTADO.ganadoHoy.toFixed(2)} / $${ESTADO.metaDiaria.toFixed(2)}`;
+        
+        // Ahorro
+        const ahorroPorc = Math.min((ESTADO.ahorro.diario / 300) * 100, 100);
+        document.getElementById('ahorroTotal').textContent = `$${ESTADO.ahorro.acumulado.toFixed(2)}`;
+        document.getElementById('ahorroProgress').style.width = `${ahorroPorc}%`;
+        document.getElementById('ahorroProgressText').textContent = `${ahorroPorc.toFixed(0)}%`;
+        document.getElementById('ahorroDiario').textContent = `$${ESTADO.ahorro.diario.toFixed(2)}`;
+        
+        // Inversión
+        const invPorc = Math.min((ESTADO.inversion.diario / 400) * 100, 100);
+        document.getElementById('inversionTotal').textContent = `$${ESTADO.inversion.acumulado.toFixed(2)}`;
+        document.getElementById('inversionProgress').style.width = `${invPorc}%`;
+        document.getElementById('inversionProgressText').textContent = `${invPorc.toFixed(0)}%`;
+        document.getElementById('inversionDiaria').textContent = `$${ESTADO.inversion.diario.toFixed(2)}`;
+        
+        // Gastos
+        document.getElementById('gastosTotal').textContent = `$${ESTADO.gastos.acumulado.toFixed(2)}`;
+        
+        // Pagos
+        document.getElementById('pagosTotal').textContent = `$${ESTADO.pagos.acumulado.toFixed(2)}`;
+        
+        // Fechas
+        const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const hoy = new Date();
+        document.getElementById('diaActual').textContent = dias[hoy.getDay()];
+        document.getElementById('horaActual').textContent = hoy.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        
+        // Próximos pagos
+        const proxGasolina = obtenerProximoDia(1);
+        const proxViernes = obtenerProximoDia(5);
+        document.getElementById('proximoPagoGasolina').textContent = proxGasolina;
+        document.getElementById('proximoPagoViernes').textContent = proxViernes;
+        
+        verificarMetas();
+        actualizarGraficas();
+        generarRecomendacion();
+        calcularProyecciones();
+        guardarEstado();
+    }
+
+    function obtenerProximoDia(diaSemana) {
+        const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+        const hoy = new Date().getDay();
+        let diff = diaSemana - hoy;
+        if (diff <= 0) diff += 7;
+        const fecha = new Date();
+        fecha.setDate(fecha.getDate() + diff);
+        return `${dias[diaSemana]} (${fecha.toLocaleDateString('es-MX')})`;
+    }
+
+    // ============================
+    // 5. GRÁFICAS
+    // ============================
+
+    function actualizarGraficas() {
+        const ctx1 = document.getElementById('distribucionChart').getContext('2d');
+        const data1 = {
+            labels: ['Ahorro', 'Inversión', 'Gastos', 'Pagos'],
+            datasets: [{
+                data: [
+                    ESTADO.ahorro.acumulado,
+                    ESTADO.inversion.acumulado,
+                    ESTADO.gastos.acumulado,
+                    ESTADO.pagos.acumulado
+                ],
+                backgroundColor: ['#34d399', '#a78bfa', '#60a5fa', '#f87171'],
+                borderColor: '#1a1f35',
+                borderWidth: 2
+            }]
+        };
+
+        if (distribucionChart) {
+            distribucionChart.data = data1;
+            distribucionChart.update();
+        } else {
+            distribucionChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: data1,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#9ca3af', padding: 15, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        const ctx2 = document.getElementById('progresoSemanalChart').getContext('2d');
+        const diasSemana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        const data2 = {
+            labels: diasSemana,
+            datasets: [{
+                label: 'Ingreso diario',
+                data: ESTADO.historialSemanal,
+                backgroundColor: 'rgba(99, 102, 241, 0.6)',
+                borderColor: '#818cf8',
+                borderWidth: 2,
+                borderRadius: 4
+            }]
+        };
+
+        if (semanalChart) {
+            semanalChart.data = data2;
+            semanalChart.update();
+        } else {
+            semanalChart = new Chart(ctx2, {
+                type: 'bar',
+                data: data2,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#9ca3af', callback: v => '$' + v },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // ============================
+    // 6. RECOMENDACIÓN IA
+    // ============================
+
+    function generarRecomendacion() {
+        const totalGastos = ESTADO.ahorro.acumulado + ESTADO.inversion.acumulado + 
+                           ESTADO.gastos.acumulado + ESTADO.pagos.acumulado;
+        let rec = '';
+
+        if (ESTADO.ganadoHoy === 0 && totalGastos === 0) {
+            rec = '💡 Comienza registrando tus ingresos y establece tu meta diaria.';
+        } else {
+            const porcentajeMeta = (ESTADO.ganadoHoy / ESTADO.metaDiaria) * 100;
+            
+            if (porcentajeMeta < 100 && ESTADO.ganadoHoy > 0) {
+                rec = `📊 Llevas ${porcentajeMeta.toFixed(1)}% de tu meta diaria. Necesitas $${(ESTADO.metaDiaria - ESTADO.ganadoHoy).toFixed(2)} más para desbloquear todas las categorías.`;
+            } else if (porcentajeMeta >= 100) {
+                rec = '🎉 ¡Meta alcanzada! Todas las categorías están desbloqueadas. No olvides registrar tus ahorros e inversiones.';
+                
+                const ahorroPorc = (ESTADO.ahorro.acumulado / totalGastos * 100) || 0;
+                const invPorc = (ESTADO.inversion.acumulado / totalGastos * 100) || 0;
+                
+                if (ahorroPorc < 20 && totalGastos > 0) {
+                    rec += ' ⚠️ Tu ahorro es bajo. Intenta destinar al menos el 20% de tus ingresos al ahorro.';
+                }
+                if (invPorc < 20 && totalGastos > 0) {
+                    rec += ' 📈 Considera aumentar tu inversión para hacer crecer tu capital.';
+                }
+            } else {
+                rec = '🎯 Establece tu meta diaria y comienza a registrar tus ingresos para desbloquear las categorías.';
+            }
+
+            // Mostrar proyecciones en recomendación
+            const ingresoMensual = ESTADO.metaDiaria * 30;
+            const ahorroMensual = ESTADO.metaAhorro * 30;
+            rec += ` 📅 Ingreso mensual proyectado: $${ingresoMensual.toFixed(2)} | Ahorro mensual: $${ahorroMensual.toFixed(2)}`;
+        }
+
+        document.getElementById('recomendacionIA').textContent = rec;
+    }
+
+    // ============================
+    // 7. MODALES Y UTILIDADES
+    // ============================
+
+    function abrirModalMeta() {
+        document.getElementById('inputMetaDiaria').value = ESTADO.metaDiaria;
+        document.getElementById('modalMeta').classList.remove('hidden');
+    }
+
+    function cerrarModalMeta() {
+        document.getElementById('modalMeta').classList.add('hidden');
+    }
+
+    function guardarMetaDiaria() {
+        const valor = parseFloat(document.getElementById('inputMetaDiaria').value);
+        if (isNaN(valor) || valor <= 0) {
+            alert('Ingresa un monto válido');
+            return;
+        }
+        ESTADO.metaDiaria = valor;
+        cerrarModalMeta();
+        actualizarUI();
+        mostrarNotificacion(`🎯 Meta diaria actualizada a $${valor.toFixed(2)}`);
+    }
+
+    function verDetalle(categoria) {
+        const titulos = {
+            ahorro: '💰 Detalle de Ahorro',
+            inversion: '📈 Detalle de Inversión',
+            gastos: '⛽ Detalle de Gastos',
+            pagos: '💳 Detalle de Pagos'
+        };
+        
+        document.getElementById('detalleTitulo').innerHTML = `<i class="fas fa-chart-simple text-indigo-400"></i> ${titulos[categoria]}`;
+        
+        let contenido = '';
+        let historial = [];
+        let total = 0;
+        
+        switch(categoria) {
+            case 'ahorro':
+                historial = ESTADO.ahorro.historial;
+                total = ESTADO.ahorro.acumulado;
+                contenido = `
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Total ahorrado</div>
+                        <div class="text-2xl font-bold text-emerald-300">$${total.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Ahorro diario de hoy</div>
+                        <div class="text-xl font-bold text-emerald-200">$${ESTADO.ahorro.diario.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Proyección mensual</div>
+                        <div class="text-xl font-bold text-emerald-100">$${(ESTADO.metaAhorro * 30).toFixed(2)}</div>
+                    </div>
+                `;
+                break;
+            case 'inversion':
+                historial = ESTADO.inversion.historial;
+                total = ESTADO.inversion.acumulado;
+                contenido = `
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Total invertido</div>
+                        <div class="text-2xl font-bold text-purple-300">$${total.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Inversión diaria de hoy</div>
+                        <div class="text-xl font-bold text-purple-200">$${ESTADO.inversion.diario.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Proyección mensual</div>
+                        <div class="text-xl font-bold text-purple-100">$${(ESTADO.metaInversion * 30).toFixed(2)}</div>
+                    </div>
+                `;
+                break;
+            case 'gastos':
+                historial = ESTADO.gastos.historial;
+                total = ESTADO.gastos.acumulado;
+                contenido = `
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Total en gastos</div>
+                        <div class="text-2xl font-bold text-blue-300">$${total.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Estado</div>
+                        <div class="text-lg font-semibold ${ESTADO.gastos.pagado ? 'text-emerald-400' : 'text-yellow-400'}">
+                            ${ESTADO.gastos.pagado ? '✅ Pagado esta semana' : '⏳ Pendiente'}
+                        </div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Gasto mensual estimado</div>
+                        <div class="text-xl font-bold text-blue-100">$${(ESTADO.metaGasolina * 4).toFixed(2)}</div>
+                    </div>
+                `;
+                break;
+            case 'pagos':
+                historial = ESTADO.pagos.historial;
+                total = ESTADO.pagos.acumulado;
+                contenido = `
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Total en pagos</div>
+                        <div class="text-2xl font-bold text-red-300">$${total.toFixed(2)}</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Estado</div>
+                        <div class="text-lg font-semibold ${ESTADO.pagos.pagado ? 'text-emerald-400' : 'text-yellow-400'}">
+                            ${ESTADO.pagos.pagado ? '✅ Pagado esta semana' : '⏳ Pendiente'}
+                        </div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3">
+                        <div class="text-sm text-gray-400">Pago mensual estimado</div>
+                        <div class="text-xl font-bold text-red-100">$${(ESTADO.metaPagoViernes * 4).toFixed(2)}</div>
+                    </div>
+                `;
+                break;
+        }
+
+        if (historial.length > 0) {
+            contenido += `
+                <div class="mt-4">
+                    <div class="text-sm font-semibold text-gray-400 mb-2">Historial reciente</div>
+                    <div class="space-y-1 max-h-40 overflow-y-auto scrollbar-custom">
+                        ${historial.slice(-10).reverse().map(h => `
+                            <div class="flex justify-between text-sm bg-white/5 p-2 rounded-lg">
+                                <span class="text-gray-300">${new Date(h.fecha).toLocaleDateString('es-MX')}</span>
+                                <span class="font-semibold">$${h.monto.toFixed(2)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById('detalleContenido').innerHTML = contenido;
+        document.getElementById('modalDetalle').classList.remove('hidden');
+    }
+
+    function cerrarModalDetalle() {
+        document.getElementById('modalDetalle').classList.add('hidden');
+    }
+
+    function reiniciarDia() {
+        if (confirm('¿Reiniciar el día? Se guardará el progreso en el historial semanal.')) {
+            const diaSemana = new Date().getDay();
+            ESTADO.historialSemanal[diaSemana] = ESTADO.ganadoHoy;
+            localStorage.setItem('historialSemanal', JSON.stringify(ESTADO.historialSemanal));
+            
+            ESTADO.ganadoHoy = 0;
+            ESTADO.ahorro.diario = 0;
+            ESTADO.inversion.diario = 0;
+            ESTADO.gastos.pagado = false;
+            ESTADO.pagos.pagado = false;
+            ESTADO.ultimoReinicio = new Date().toDateString();
+            
+            guardarEstado();
+            actualizarUI();
+            mostrarNotificacion('🔄 Día reiniciado. El progreso se guardó en el historial.');
+        }
+    }
+
+    function mostrarNotificacion(mensaje) {
+        const notif = document.createElement('div');
+        notif.className = 'fixed bottom-4 right-4 glass px-6 py-3 rounded-xl text-sm font-semibold z-50 fade-in';
+        notif.style.maxWidth = '450px';
+        notif.innerHTML = mensaje;
+        document.body.appendChild(notif);
+        setTimeout(() => {
+            notif.style.opacity = '0';
+            notif.style.transition = 'opacity 0.5s';
+            setTimeout(() => notif.remove(), 500);
+        }, 4000);
+    }
+
+    // ============================
+    // 8. INICIALIZACIÓN
+    // ============================
+
+    // Establecer fecha por defecto en el input
+    document.getElementById('fechaProyeccion').valueAsDate = new Date();
+
+    // Cerrar modales con ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            cerrarModalMeta();
+            cerrarModalDetalle();
+        }
+    });
+
+    document.getElementById('modalMeta').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) cerrarModalMeta();
+    });
+    document.getElementById('modalDetalle').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) cerrarModalDetalle();
+    });
+
+    // Iniciar
+    cargarEstado();
+    setInterval(() => {
+        document.getElementById('horaActual').textContent = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }, 10000);
+</script>
+
+</body>
+</html>
